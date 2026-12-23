@@ -27,17 +27,12 @@ jobs:
           SIMULAR_FALHA: ${{ inputs.simular_falha || 'false' }}
         run: bash scripts/checar.sh
 
-      # Em repositorio publico, o GitHub desliga o agendamento depois de 60 dias
-      # sem atividade. No dia 1 de cada mes este passo religa o vigia, o que
-      # zera a contagem sem precisar de commit. Roda mesmo se a conferencia falhar.
+      # Em repositorio publico, o GitHub desliga o agendamento depois de 60 dias sem
+      # atividade. Religar zera a contagem sem precisar de commit. Ate 23/12/2026 isto so
+      # rodava nos 15 primeiros minutos do dia 1; como o GitHub atrasa os horarios, nunca
+      # rodou e o vigia foi desligado em 21/12. Agora vale para toda execucao agendada.
       - name: Manter o agendamento ligado
         if: always() && github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          if [ "$(date -u +%d)" = "01" ] && [ "$(date -u +%H)" = "00" ] && [ "$(date -u +%M)" -lt 15 ]; then
-            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/monitor.yml/enable"
-            echo "agendamento religado"
-          else
-            echo "nada a fazer hoje"
-          fi
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/monitor.yml/enable"
